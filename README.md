@@ -32,6 +32,10 @@ Caveats: small model on a small chip (differences are milliseconds); step-size d
 
 Open the notebook on Colab with the runtime set to **TPU v5e-1** and run it in order. Only one server can use the TPU at a time, and each configuration restarts the server (about 4 to 6 minutes each). If `/content/data/pages` exists (first-page texts from the companion extraction project), the document workload uses their real lengths; otherwise it falls back to a synthetic distribution.
 
+## Disclaimer
+
+This is an independent project. It is not affiliated with or endorsed by Google, the vLLM project or SciELO. The optional document workload can use first-page texts from the companion extraction project, which are built from article metadata of SciELO's public ArticleMeta API (CC-BY articles); the SciELO name appears only to say where that data comes from.
+
 ## License
 
 Apache-2.0 (see `LICENSE`).
