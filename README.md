@@ -2,7 +2,7 @@
 
 TorchTPU Sprint 26H4. vLLM-TorchTPU pads every scheduler step up to a fixed set of compile buckets (16, 32, ..., 2048 by default). This project measures the real step time of each bucket on a free **Colab TPU v5e-1**, picks buckets with a small dynamic-programming optimizer, and compares them with the default and with `TPU_TOKEN_BUCKET_EXTRA` and `TPU_TOKEN_BUCKET_LINEAR`.
 
-Articles (EN and PT): [`docs/devto_p2_en.md`](docs/devto_p2_en.md) (English), [`docs/devto_p2_pt.md`](docs/devto_p2_pt.md) (Portuguese). Dev.to link: **[LINK]**.
+Articles (EN and PT): [`docs/devto_p2_en.md`](docs/devto_p2_en.md) (English), [`docs/devto_p2_pt.md`](docs/devto_p2_pt.md) (Portuguese). Dev.to (English): https://dev.to/ahirtonlopes/choosing-compile-buckets-for-vllm-torchtpu-a-hands-on-guide-with-a-free-colab-tpu-25jk. Portuguese version: coming.
 
 **Open in Colab:** [The whole experiment](https://colab.research.google.com/github/ahirtonlopes/vllm-torchtpu-workload-buckets/blob/main/notebooks/01_buckets_colab_v5e1.ipynb)
 

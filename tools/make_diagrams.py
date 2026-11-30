@@ -50,7 +50,7 @@ for i, (h, d, c, f) in enumerate(steps):
     box(ax, x, 12, 21, 22, f"{h}\n\n{d}", c, fs=7.6, bold=False)
     ax.text(x + 10.5, 8.2, f, fontsize=6.6, ha="center", color=MUTED)
     if i < 3: arrow(ax, x + 21, 23, x + 25, 23)
-ax.text(1, 2.5, "Each configuration restarts the server (4 to 6 minutes). Medians of 3 warm repetitions.", fontsize=8.5, color=MUTED)
+ax.text(1, 2.5, "Each configuration restarts the server (3 to 6 minutes). Medians of 3 warm repetitions.", fontsize=8.5, color=MUTED)
 save(fig, "p2_process.png")
 
 # 2. where the time goes in one RAG request
