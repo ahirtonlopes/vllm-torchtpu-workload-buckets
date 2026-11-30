@@ -171,7 +171,7 @@ Buckets tuned for long prompts make short prompts land in the smallest large buc
 
 ## 10. Reproduce it
 
-Code, notebook and raw results: **[LINK TO REPO]**. Open `notebooks/01_buckets_colab_v5e1.ipynb` in Colab with a **TPU v5e-1** runtime and run it top to bottom (about 45 minutes; each configuration restarts the server). Raw results are in `results/`, and `tools/make_figures.py` rebuilds every chart in this article.
+Code, notebook and raw results: https://github.com/ahirtonlopes/vllm-torchtpu-workload-buckets. Open `notebooks/01_buckets_colab_v5e1.ipynb` in Colab with a **TPU v5e-1** runtime and run it top to bottom (about 45 minutes; each configuration restarts the server). Raw results are in `results/`, and `tools/make_figures.py` rebuilds every chart in this article.
 
 ## Glossary
 

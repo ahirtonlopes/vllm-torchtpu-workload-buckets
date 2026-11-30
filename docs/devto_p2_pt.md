@@ -173,7 +173,7 @@ Buckets ajustados para prompts longos fazem os prompts curtos caírem no menor b
 
 ## 10. Reproduza
 
-Código, notebook e resultados brutos: **[LINK DO REPOSITÓRIO]**. Abra `notebooks/01_buckets_colab_v5e1.ipynb` no Colab com runtime **TPU v5e-1** e rode de cima a baixo (cerca de 45 minutos; cada configuração reinicia o servidor). Os resultados brutos estão em `results/`, e `tools/make_figures.py` refaz todos os gráficos deste artigo.
+Código, notebook e resultados brutos: https://github.com/ahirtonlopes/vllm-torchtpu-workload-buckets. Abra `notebooks/01_buckets_colab_v5e1.ipynb` no Colab com runtime **TPU v5e-1** e rode de cima a baixo (cerca de 45 minutos; cada configuração reinicia o servidor). Os resultados brutos estão em `results/`, e `tools/make_figures.py` refaz todos os gráficos deste artigo.
 
 ## Glossário
 

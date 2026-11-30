@@ -4,6 +4,8 @@ TorchTPU Sprint 26H4. vLLM-TorchTPU pads every scheduler step up to a fixed set 
 
 Articles (draft): [`docs/devto_p2_en.md`](docs/devto_p2_en.md) (English), [`docs/devto_p2_pt.md`](docs/devto_p2_pt.md) (Portuguese). Dev.to link: **[LINK]**.
 
+**Open in Colab:** [The whole experiment](https://colab.research.google.com/github/ahirtonlopes/vllm-torchtpu-workload-buckets/blob/main/notebooks/01_buckets_colab_v5e1.ipynb)
+
 ## Findings (Qwen3-0.6B, v5e-1, median of 3 warm repetitions)
 
 - Bucket step times: 16 tokens 6.6 ms, 256 tokens 8.4 ms, 2048 tokens 27.6 ms. Padding is cheap below about 256 tokens.
