@@ -2,7 +2,7 @@
 
 TorchTPU Sprint 26H4. vLLM-TorchTPU pads every scheduler step up to a fixed set of compile buckets (16, 32, ..., 2048 by default). This project measures the real step time of each bucket on a free **Colab TPU v5e-1**, picks buckets with a small dynamic-programming optimizer, and compares them with the default and with `TPU_TOKEN_BUCKET_EXTRA` and `TPU_TOKEN_BUCKET_LINEAR`.
 
-Articles (draft): [`docs/devto_p2_en.md`](docs/devto_p2_en.md) (English), [`docs/devto_p2_pt.md`](docs/devto_p2_pt.md) (Portuguese). Dev.to link: **[LINK]**.
+Articles (EN and PT): [`docs/devto_p2_en.md`](docs/devto_p2_en.md) (English), [`docs/devto_p2_pt.md`](docs/devto_p2_pt.md) (Portuguese). Dev.to link: **[LINK]**.
 
 **Open in Colab:** [The whole experiment](https://colab.research.google.com/github/ahirtonlopes/vllm-torchtpu-workload-buckets/blob/main/notebooks/01_buckets_colab_v5e1.ipynb)
 
@@ -25,12 +25,13 @@ Caveats: small model on a small chip (differences are milliseconds); step-size d
 | `src/make_notebook03.py` | generates the notebook |
 | `results/buckets_results_v5e1.csv` | per configuration and workload: TTFT, latency, throughput, padding, startup and compile time |
 | `results/bucket_times_v5e1.csv` | measured step time per default bucket |
+| `docs/` | the two articles (`devto_p2_en.md`, `devto_p2_pt.md`) and their images in `docs/img/` |
 | `tools/make_figures.py` | rebuilds the charts in `docs/img/` from `results/` (needs matplotlib and pandas) |
-| `tools/make_diagrams.py` | rebuilds the process diagrams in `docs/img/` (needs matplotlib, and pandas) |
+| `tools/make_diagrams.py` | rebuilds the process diagrams in `docs/img/` (needs matplotlib and pandas) |
 
 ## Reproduce
 
-Open the notebook on Colab with the runtime set to **TPU v5e-1** and run it in order. Only one server can use the TPU at a time, and each configuration restarts the server (about 4 to 6 minutes each). If `/content/data/pages` exists (first-page texts from the companion extraction project), the document workload uses their real lengths; otherwise it falls back to a synthetic distribution.
+Open the notebook on Colab with the runtime set to **TPU v5e-1** and run it in order. Only one server can use the TPU at a time, and each configuration restarts the server (about 3 to 6 minutes each). The notebook installs `vllm-torchtpu==0.33.0` and prints the installed versions. If `/content/data/pages` exists (first-page texts from the [companion extraction project](https://github.com/ahirtonlopes/gemma4-article-metadata-torchtpu)), the document workload uses their real lengths; otherwise it falls back to a synthetic distribution.
 
 ## Disclaimer
 
