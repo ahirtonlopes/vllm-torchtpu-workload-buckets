@@ -21,11 +21,15 @@ Neste guia você vai medir quanto esses buckets custam numa TPU de verdade, esco
 
 **O que você precisa:** uma conta Google (para o Colab) e Python básico. Não precisa de experiência com TPU.
 
+## O plano
+
+![Quatro passos: medir o tempo de passo de cada bucket, amostrar tamanhos de passo das cargas, escolher buckets com programação dinâmica, servir e comparar](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_process.png)
+
 ## 1. Por que existem buckets
 
 A TPU executa programas compilados pelo XLA para um *formato de tensor específico*. Um formato novo exige uma nova compilação, que leva de segundos a minutos. Um servidor não pode fazer isso no meio de uma requisição, então o vLLM-TorchTPU compila um conjunto pequeno de formatos na partida e arredonda cada passo do escalonador para o mais próximo.
 
-![Um prompt de 70 tokens arredondado para um bucket de 128, com 58 posições desperdiçadas](docs/img/p2_padding_diagram.png)
+![Um prompt de 70 tokens arredondado para um bucket de 128, com 58 posições desperdiçadas](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_padding_diagram.png)
 
 A troca:
 
@@ -62,7 +66,7 @@ Testei três tipos de tráfego, com 60 requisições separadas cada (o otimizado
 
 Envie um prompt que enche exatamente cada bucket, um por vez, e tome a mediana do tempo até o primeiro token.
 
-![Tempo de passo de cada bucket padrão: 6,6 ms com 16 tokens, 8,4 ms com 256, 27,6 ms com 2048](docs/img/p2_bucket_time.png)
+![Tempo de passo de cada bucket padrão: 6,6 ms com 16 tokens, 8,4 ms com 256, 27,6 ms com 2048](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_bucket_time.png)
 
 Esta é a observação central. De 16 a 256 tokens o tempo varia menos de 2 ms. De 256 a 2048 ele triplica. Contar *tokens* de padding superestima o custo na faixa pequena, que é justamente onde moram os prompts curtos e os passos de decode. (A leitura de 32 fica acima da de 64; trato como ruído.)
 
@@ -107,7 +111,9 @@ vllm serve Qwen/Qwen3-0.6B ... --compilation-config '{"compile_sizes": [16, 1024
 
 Meu primeiro otimizador só via os **tamanhos dos prompts**. Para a carga RAG ele escolheu `[928, 1104, 1280, 1424, 1568, 1712, 1856, 2048]`: nenhum bucket pequeno, porque nenhum prompt é pequeno. O tempo até o primeiro token melhorou. Depois olhei a latência total.
 
-![Com um otimizador só de prompts, o TTFT do RAG cai de 25 para 22 ms mas a latência total sobe de 44 para 80 ms](docs/img/p2_decode_trap.png)
+![Para onde vai o tempo de uma requisição RAG: o otimizador só de prompts deixa os sete passos de decode bem mais lentos](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_prefill_decode.png)
+
+![Com um otimizador só de prompts, o TTFT do RAG cai de 25 para 22 ms mas a latência total sobe de 44 para 80 ms](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_decode_trap.png)
 
 O motivo: depois do prompt, cada token gerado é um passo de decode com poucos tokens, e ele é arredondado para o **menor** bucket. Com 928 como o menor, cada passo de decode custou uns 15 ms em vez de 7.
 
@@ -119,13 +125,15 @@ doc  [16, 1440, 1536, 1648, 1744, 1840, 1936, 2048]
 chat [16, 64, 128, 208, 320, 512, 944, 2048]
 ```
 
+![Os buckets padrão, os só de prompt e os que enxergam o decode sobre uma carga RAG amostrada](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_bucket_sets.png)
+
 A lição vale além de TPUs: **otimize a requisição inteira, não só a parte em que você estava pensando.**
 
 ## 6. Resultados
 
 Comparação na carga RAG, contra as duas opções embutidas. `TPU_TOKEN_BUCKET_EXTRA=384,768,1536` adiciona três buckets; `TPU_TOKEN_BUCKET_LINEAR=1` adiciona quatro (mais sobre isso adiante).
 
-![Resultados do RAG: os 8 buckets escolhidos chegam a 20,8 ms até o primeiro token contra 25,3 ms do padrão, empatando com o LINEAR de 12 buckets](docs/img/p2_rag_options.png)
+![Resultados do RAG: os 8 buckets escolhidos chegam a 20,8 ms até o primeiro token contra 25,3 ms do padrão, empatando com o LINEAR de 12 buckets](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_rag_options.png)
 
 | configuração (buckets) | TTFT ms | latência ms | req/s (8 simultâneas) | partida s | compilação s |
 |---|---|---|---|---|---|
@@ -140,7 +148,7 @@ Comparação na carga RAG, contra as duas opções embutidas. `TPU_TOKEN_BUCKET_
 
 ### O preço de ajustar para uma carga só
 
-![Prompts curtos de chat: 8,7 ms com os buckets padrão, 14,2 ms com buckets ajustados para RAG, 17,8 ms com buckets ajustados para documentos](docs/img/p2_chat_tradeoff.png)
+![Prompts curtos de chat: 8,7 ms com os buckets padrão, 14,2 ms com buckets ajustados para RAG, 17,8 ms com buckets ajustados para documentos](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_chat_tradeoff.png)
 
 Buckets ajustados para prompts longos fazem os prompts curtos caírem no menor bucket grande. A vazão no chat caiu 17% com os buckets de RAG e 29% com os de documentos. Se o seu tráfego é misto, "melhor para uma carga" é uma regressão para outra.
 

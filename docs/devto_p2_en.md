@@ -5,8 +5,6 @@ description: "Why TPUs pad your requests, how to measure what that costs, and ho
 tags: tpu, vllm, llm, python
 ---
 
-<!-- Images: after the repo exists, replace docs/img/... with https://raw.githubusercontent.com/<USER>/vllm-torchtpu-workload-buckets/main/docs/img/... -->
-
 When you serve a language model on a TPU, every request is quietly **rounded up** to a fixed size before it runs. A 70-token prompt becomes a 128-token step. Those fixed sizes are called *compile buckets*, and vLLM-TorchTPU picks them for you: 16, 32, 64, and so on up to 2048. Nobody asked what *your* traffic looks like.
 
 In this guide you will measure what those buckets cost on a real TPU, pick better ones with a short optimizer, and see where that goes wrong. Everything runs on a **free Colab TPU v5e-1**, no cloud credits needed.
@@ -21,11 +19,15 @@ In this guide you will measure what those buckets cost on a real TPU, pick bette
 
 **What you need:** a Google account (for Colab) and basic Python. No TPU experience.
 
+## The plan
+
+![Four steps: measure the step time of each bucket, sample workload step sizes, choose buckets with dynamic programming, serve and compare](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_process.png)
+
 ## 1. Why buckets exist
 
 A TPU runs programs compiled by XLA for a *specific tensor shape*. A new shape means a new compilation, which takes seconds to minutes. A server cannot afford that in the middle of a request, so vLLM-TorchTPU compiles a small set of shapes at startup and rounds every scheduler step up to the nearest one.
 
-![A 70-token prompt rounded up to a 128-token bucket, with 58 slots wasted](docs/img/p2_padding_diagram.png)
+![A 70-token prompt rounded up to a 128-token bucket, with 58 slots wasted](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_padding_diagram.png)
 
 The trade-off:
 
@@ -62,7 +64,7 @@ I tested three kinds of traffic, with 60 held-out requests each (the optimizer t
 
 Send one prompt that exactly fills each bucket, one at a time, and take the median time to the first token.
 
-![Step time for each default bucket: 6.6 ms at 16 tokens, 8.4 ms at 256, 27.6 ms at 2048](docs/img/p2_bucket_time.png)
+![Step time for each default bucket: 6.6 ms at 16 tokens, 8.4 ms at 256, 27.6 ms at 2048](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_bucket_time.png)
 
 This is the key observation. From 16 to 256 tokens the step time moves by under 2 ms. From 256 to 2048 it triples. Counting padded *tokens* overstates the cost of padding in the small range, and that is exactly where short prompts and decode steps live. (The 32 reading sits above the 64 one; I treat it as noise.)
 
@@ -107,7 +109,9 @@ vllm serve Qwen/Qwen3-0.6B ... --compilation-config '{"compile_sizes": [16, 1024
 
 My first optimizer only saw **prompt lengths**. For the RAG workload it chose `[928, 1104, 1280, 1424, 1568, 1712, 1856, 2048]`: no small buckets, because no prompt is small. Time to first token improved. Then I looked at total latency.
 
-![With a prompt-only optimizer, RAG time to first token drops from 25 to 22 ms but total latency rises from 44 to 80 ms](docs/img/p2_decode_trap.png)
+![Where the time of one RAG request goes: the prompt-only optimizer makes the seven decode steps much slower](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_prefill_decode.png)
+
+![With a prompt-only optimizer, RAG time to first token drops from 25 to 22 ms but total latency rises from 44 to 80 ms](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_decode_trap.png)
 
 Why: after the prompt, every generated token is a decode step with just a few tokens in it, and it is rounded up to the **smallest** bucket. With 928 as the smallest, each decode step cost about 15 ms instead of 7.
 
@@ -119,13 +123,15 @@ doc  [16, 1440, 1536, 1648, 1744, 1840, 1936, 2048]
 chat [16, 64, 128, 208, 320, 512, 944, 2048]
 ```
 
+![The default buckets, the prompt-only buckets and the decode-aware buckets over a sampled RAG workload](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_bucket_sets.png)
+
 The lesson applies beyond TPUs: **optimize the whole request, not just the part you were thinking about.**
 
 ## 6. Results
 
 Compared on the RAG workload, against the two built-in options. `TPU_TOKEN_BUCKET_EXTRA=384,768,1536` adds three buckets; `TPU_TOKEN_BUCKET_LINEAR=1` adds four (more on that below).
 
-![RAG results: chosen 8 buckets reach 20.8 ms to first token against 25.3 ms for the default, matching LINEAR with 12 buckets](docs/img/p2_rag_options.png)
+![RAG results: chosen 8 buckets reach 20.8 ms to first token against 25.3 ms for the default, matching LINEAR with 12 buckets](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_rag_options.png)
 
 | config (buckets) | TTFT ms | latency ms | req/s (8 in flight) | startup s | compile s |
 |---|---|---|---|---|---|
@@ -140,7 +146,7 @@ Compared on the RAG workload, against the two built-in options. `TPU_TOKEN_BUCKE
 
 ### The price of tuning for one workload
 
-![Short chat prompts: 8.7 ms with the default buckets, 14.2 ms with RAG-tuned buckets, 17.8 ms with document-tuned buckets](docs/img/p2_chat_tradeoff.png)
+![Short chat prompts: 8.7 ms with the default buckets, 14.2 ms with RAG-tuned buckets, 17.8 ms with document-tuned buckets](https://raw.githubusercontent.com/ahirtonlopes/vllm-torchtpu-workload-buckets/main/docs/img/p2_chat_tradeoff.png)
 
 Buckets tuned for long prompts make short prompts land in the smallest large bucket. Throughput on chat fell 17% with the RAG buckets and 29% with the document buckets. If your traffic is mixed, "better for one workload" is a regression for another.
 

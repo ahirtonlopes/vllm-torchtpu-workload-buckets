@@ -24,6 +24,7 @@ Caveats: small model on a small chip (differences are milliseconds); step-size d
 | `results/buckets_results_v5e1.csv` | per configuration and workload: TTFT, latency, throughput, padding, startup and compile time |
 | `results/bucket_times_v5e1.csv` | measured step time per default bucket |
 | `tools/make_figures.py` | rebuilds the charts in `docs/img/` from `results/` (needs matplotlib and pandas) |
+| `tools/make_diagrams.py` | rebuilds the process diagrams in `docs/img/` (needs matplotlib, and pandas) |
 
 ## Reproduce
 
